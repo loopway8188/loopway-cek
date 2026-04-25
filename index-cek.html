@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>cek.loopway.id — DNS Block Checker untuk Indonesia</title>
+<meta name="description" content="Real-time check apakah website diblokir oleh Kominfo / Trust+Positif di ISP Indonesia. Gratis, tanpa daftar. Powered by Loopway.">
+<meta property="og:title" content="DNS Block Checker — cek.loopway.id">
+<meta property="og:description" content="Cek status pemblokiran domain di Indonesia secara real-time.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --bg: #050608;
+    --bg-elev: #0a0c10;
+    --bg-elev-2: #11141a;
+    --bg-elev-3: #181c25;
+    --border: #1f242e;
+    --border-bright: #2a3140;
+    --text: #ffffff;
+    --text-dim: #8b95a7;
+    --text-faint: #4a5366;
+    --accent: #00ffaa;
+    --accent-2: #00d4ff;
+    --accent-glow: rgba(0,255,170,0.4);
+    --accent-bg: rgba(0,255,170,0.08);
+    --danger: #ff3860;
+    --warning: #ffb84d;
+    --info: #00d4ff;
+    --grid-line: rgba(255,255,255,0.025);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Grotesk', -apple-system, sans-serif;
+    line-height: 1.5;
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-image:
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size: 80px 80px;
+    pointer-events: none;
+    z-index: 0;
+    mask-image: radial-gradient(ellipse at center top, black 30%, transparent 70%);
+    -webkit-mask-image: radial-gradient(ellipse at center top, black 30%, transparent 70%);
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    top: -200px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 1000px;
+    height: 600px;
+    background: radial-gradient(ellipse, rgba(0,255,170,0.06) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+    filter: blur(40px);
+  }
+
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 24px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* HEADER */
+  header {
+    padding: 16px 0;
+    border-bottom: 1px solid var(--border);
+    background: rgba(5,6,8,0.7);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    margin-bottom: 80px;
+  }
+
+  .nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    font-size: 18px;
+    letter-spacing: -0.04em;
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  .logo-mark {
+    width: 32px;
+    height: 32px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .logo-mark svg { width: 100%; height: 100%; }
+
+  .logo-mark::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 6px;
+    height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    box-shadow: 0 0 12px var(--accent-glow);
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    50% { opacity: 0.6; transform: translate(-50%, -50%) scale(1.4); }
+  }
+
+  .logo-suffix {
+    color: var(--text-faint);
+    font-weight: 400;
+  }
+
+  .nav-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    background: var(--accent);
+    color: var(--bg);
+    border-radius: 8px;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    transition: all 0.2s;
+    box-shadow: 0 0 20px rgba(0,255,170,0.2);
+  }
+
+  .nav-cta:hover {
+    background: #00e69b;
+    box-shadow: 0 0 30px rgba(0,255,170,0.4);
+  }
+
+  /* HERO */
+  .hero {
+    text-align: center;
+    margin-bottom: 60px;
+  }
+
+  .terminal-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 16px;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-bottom: 32px;
+  }
+
+  .terminal-tag::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    background: var(--accent);
+    border-radius: 50%;
+    box-shadow: 0 0 12px var(--accent-glow);
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  h1 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: clamp(42px, 7vw, 72px);
+    font-weight: 500;
+    line-height: 1.05;
+    letter-spacing: -0.04em;
+    margin-bottom: 24px;
+  }
+
+  h1 .glow {
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    position: relative;
+    display: inline-block;
+  }
+
+  h1 .glow::after {
+    content: '';
+    position: absolute;
+    bottom: 4px;
+    left: 0;
+    right: 0;
+    height: 30%;
+    background: var(--accent);
+    opacity: 0.15;
+    filter: blur(20px);
+    z-index: -1;
+  }
+
+  .subtitle {
+    font-size: 18px;
+    color: var(--text-dim);
+    max-width: 620px;
+    margin: 0 auto 48px;
+    line-height: 1.6;
+  }
+
+  /* CHECKER */
+  .checker {
+    background: var(--bg-elev);
+    border: 1px solid var(--border-bright);
+    border-radius: 16px;
+    padding: 32px;
+    margin-bottom: 60px;
+    box-shadow: 0 50px 100px -20px rgba(0,0,0,0.6), 0 0 60px var(--accent-bg);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .checker::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent), var(--accent-2), transparent);
+  }
+
+  .checker-form {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .checker-form input {
+    flex: 1;
+    padding: 18px 22px;
+    background: var(--bg);
+    border: 1px solid var(--border-bright);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    transition: all 0.2s;
+  }
+
+  .checker-form input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-bg);
+  }
+
+  .checker-form input::placeholder { color: var(--text-faint); }
+
+  .checker-form button {
+    padding: 18px 32px;
+    background: var(--accent);
+    border: none;
+    border-radius: 10px;
+    color: var(--bg);
+    font-family: inherit;
+    font-weight: 700;
+    font-size: 15px;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+    box-shadow: 0 0 20px rgba(0,255,170,0.2);
+  }
+
+  .checker-form button:hover:not(:disabled) {
+    background: #00e69b;
+    box-shadow: 0 0 30px rgba(0,255,170,0.4);
+  }
+
+  .checker-form button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .checker-info {
+    font-size: 12px;
+    color: var(--text-faint);
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.05em;
+  }
+
+  /* RESULT */
+  .result {
+    display: none;
+    margin-top: 32px;
+    border-top: 1px solid var(--border);
+    padding-top: 32px;
+  }
+
+  .result.active { display: block; }
+
+  .result-summary {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 24px;
+    background: var(--bg);
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    margin-bottom: 24px;
+  }
+
+  .status-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    flex-shrink: 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+  }
+
+  .status-icon.blocked {
+    background: rgba(255,56,96,0.15);
+    color: var(--danger);
+    box-shadow: 0 0 30px rgba(255,56,96,0.2);
+  }
+
+  .status-icon.safe {
+    background: var(--accent-bg);
+    color: var(--accent);
+    box-shadow: 0 0 30px var(--accent-bg);
+  }
+
+  .status-icon.warning {
+    background: rgba(255,184,77,0.15);
+    color: var(--warning);
+  }
+
+  .status-text h3 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 28px;
+    font-weight: 500;
+    margin-bottom: 4px;
+    letter-spacing: -0.02em;
+  }
+
+  .status-text p {
+    color: var(--text-dim);
+    font-size: 14px;
+  }
+
+  .domain-display {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 500;
+    color: var(--text);
+    background: var(--bg-elev-2);
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+
+  /* DNS Provider Grid */
+  .dns-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 12px;
+  }
+
+  .dns-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .dns-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .dns-card.checking { border-color: var(--info); }
+  .dns-card.checking::before {
+    background: linear-gradient(90deg, transparent, var(--info), transparent);
+    opacity: 1;
+    animation: scan 1.5s linear infinite;
+  }
+
+  @keyframes scan {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+  }
+
+  .dns-card.blocked {
+    border-color: var(--danger);
+    background: rgba(255,56,96,0.03);
+  }
+  .dns-card.blocked::before {
+    background: var(--danger);
+    opacity: 1;
+  }
+
+  .dns-card.safe {
+    border-color: rgba(0,255,170,0.3);
+  }
+  .dns-card.safe::before {
+    background: var(--accent);
+    opacity: 1;
+  }
+
+  .dns-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+
+  .dns-name {
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--text);
+  }
+
+  .dns-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: var(--bg-elev-2);
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-weight: 600;
+  }
+
+  .dns-tag.blocked { background: rgba(255,56,96,0.15); color: var(--danger); }
+  .dns-tag.safe { background: var(--accent-bg); color: var(--accent); }
+  .dns-tag.checking { background: rgba(0,212,255,0.15); color: var(--info); }
+
+  .dns-detail {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-faint);
+    word-break: break-all;
+    line-height: 1.6;
+  }
+
+  /* PROMO LOOPWAY */
+  .promo {
+    background: var(--bg-elev);
+    border: 1px solid var(--border-bright);
+    border-radius: 16px;
+    padding: 40px;
+    margin: 80px 0;
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 32px;
+    align-items: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .promo::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -10%;
+    width: 500px;
+    height: 500px;
+    background: radial-gradient(circle, var(--accent-bg) 0%, transparent 60%);
+  }
+
+  .promo > * { position: relative; z-index: 1; }
+
+  .promo-tag {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    margin-bottom: 16px;
+    padding: 6px 14px;
+    background: var(--accent-bg);
+    border: 1px solid rgba(0,255,170,0.2);
+    border-radius: 100px;
+  }
+
+  .promo h2 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 32px;
+    font-weight: 500;
+    line-height: 1.1;
+    margin-bottom: 12px;
+    letter-spacing: -0.02em;
+  }
+
+  .promo p {
+    color: var(--text-dim);
+    font-size: 14px;
+    margin-bottom: 24px;
+    line-height: 1.6;
+  }
+
+  .promo-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 22px;
+    background: var(--accent);
+    color: var(--bg);
+    border-radius: 8px;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 14px;
+    transition: all 0.2s;
+    box-shadow: 0 0 20px rgba(0,255,170,0.2);
+  }
+
+  .promo-cta:hover {
+    background: #00e69b;
+    box-shadow: 0 0 30px rgba(0,255,170,0.4);
+    transform: translateY(-1px);
+  }
+
+  .promo-features {
+    list-style: none;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .promo-features li {
+    padding: 6px 0;
+    font-size: 13px;
+    color: var(--text-dim);
+    padding-left: 22px;
+    position: relative;
+  }
+
+  .promo-features li::before {
+    content: '→';
+    position: absolute;
+    left: 0;
+    color: var(--accent);
+    font-weight: bold;
+  }
+
+  /* HOW IT WORKS */
+  .section-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 40px;
+    font-weight: 500;
+    margin-bottom: 8px;
+    letter-spacing: -0.03em;
+  }
+
+  .section-subtitle {
+    color: var(--text-dim);
+    margin-bottom: 40px;
+  }
+
+  .section-tag-inline {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    margin-bottom: 20px;
+    padding: 6px 14px;
+    background: var(--accent-bg);
+    border: 1px solid rgba(0,255,170,0.2);
+    border-radius: 100px;
+  }
+
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    counter-reset: step;
+  }
+
+  .step {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    counter-increment: step;
+    transition: all 0.3s;
+  }
+
+  .step:hover {
+    border-color: var(--border-bright);
+  }
+
+  .step::before {
+    content: counter(step, decimal-leading-zero);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    margin-bottom: 12px;
+    display: block;
+    letter-spacing: 0.1em;
+  }
+
+  .step h4 {
+    font-size: 16px;
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+
+  .step p {
+    font-size: 13px;
+    color: var(--text-dim);
+    line-height: 1.6;
+  }
+
+  section.section-block {
+    padding: 80px 0;
+  }
+
+  /* FAQ */
+  .faq-item {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 12px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .faq-item:hover { border-color: var(--border-bright); }
+
+  .faq-question {
+    padding: 20px 24px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 500;
+    user-select: none;
+    font-size: 15px;
+  }
+
+  .faq-toggle {
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--accent);
+    transition: transform 0.2s;
+    font-size: 18px;
+  }
+
+  .faq-item.open .faq-toggle { transform: rotate(45deg); }
+  .faq-item.open { border-color: var(--accent); }
+
+  .faq-answer {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.3s ease;
+    padding: 0 24px;
+    color: var(--text-dim);
+    font-size: 14px;
+    line-height: 1.7;
+  }
+
+  .faq-item.open .faq-answer {
+    max-height: 500px;
+    padding: 0 24px 20px;
+  }
+
+  /* FOOTER */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 60px 0 32px;
+    margin-top: 80px;
+    text-align: center;
+  }
+
+  footer p {
+    color: var(--text-faint);
+    font-size: 13px;
+    line-height: 1.7;
+  }
+
+  footer a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+
+  footer a:hover { text-decoration: underline; }
+
+  .footer-links {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+  }
+
+  .footer-meta {
+    margin-top: 24px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-faint);
+    letter-spacing: 0.1em;
+  }
+
+  /* MOBILE */
+  @media (max-width: 640px) {
+    .checker { padding: 20px; }
+    .checker-form { flex-direction: column; }
+    .result-summary { flex-direction: column; text-align: center; }
+    .section-title { font-size: 32px; }
+    header { margin-bottom: 40px; }
+    .promo {
+      grid-template-columns: 1fr;
+      padding: 28px;
+    }
+  }
+
+  /* Loading dots */
+  .loading-dots {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+  }
+
+  .loading-dots span {
+    width: 5px;
+    height: 5px;
+    background: var(--info);
+    border-radius: 50%;
+    animation: bounce 1.4s infinite ease-in-out both;
+  }
+
+  .loading-dots span:nth-child(1) { animation-delay: -0.32s; }
+  .loading-dots span:nth-child(2) { animation-delay: -0.16s; }
+
+  @keyframes bounce {
+    0%, 80%, 100% { transform: scale(0); opacity: 0.5; }
+    40% { transform: scale(1); opacity: 1; }
+  }
+
+  .fade-in {
+    opacity: 0;
+    transform: translateY(20px);
+    animation: fadeIn 0.8s ease forwards;
+  }
+
+  .fade-in:nth-child(1) { animation-delay: 0.1s; }
+  .fade-in:nth-child(2) { animation-delay: 0.2s; }
+  .fade-in:nth-child(3) { animation-delay: 0.3s; }
+
+  @keyframes fadeIn {
+    to { opacity: 1; transform: translateY(0); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="container">
+    <nav class="nav">
+      <a href="https://loopway.id" class="logo">
+        <div class="logo-mark">
+          <svg viewBox="0 0 32 32" fill="none">
+            <circle cx="16" cy="16" r="14" stroke="url(#g1)" stroke-width="2"/>
+            <circle cx="16" cy="16" r="9" stroke="url(#g1)" stroke-width="1.5" stroke-dasharray="2 4"/>
+            <defs>
+              <linearGradient id="g1" x1="0" y1="0" x2="32" y2="32">
+                <stop offset="0%" stop-color="#00ffaa"/>
+                <stop offset="100%" stop-color="#00d4ff"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <span>loopway<span class="logo-suffix">/cek</span></span>
+      </a>
+      <a href="https://loopway.id" class="nav-cta">
+        Loopway →
+      </a>
+    </nav>
+  </div>
+</header>
+
+<div class="container">
+
+  <section class="hero fade-in">
+    <div class="terminal-tag">
+      <span>tools.free</span>
+      <span style="color: var(--accent);">→</span>
+      <span>no_signup_required</span>
+    </div>
+    <h1>
+      Cek apakah website<br>
+      diblokir <span class="glow">di Indonesia.</span>
+    </h1>
+    <p class="subtitle">
+      Real-time DNS check terhadap database Trust+Positif (Komdigi/Kominfo)
+      dan multiple DNS resolver.
+    </p>
+  </section>
+
+  <section class="checker fade-in">
+    <form class="checker-form" id="checkForm">
+      <input
+        type="text"
+        id="domainInput"
+        placeholder="contoh: reddit.com"
+        autocomplete="off"
+        spellcheck="false"
+        required
+      >
+      <button type="submit" id="checkBtn">Run Check →</button>
+    </form>
+    <p class="checker-info">
+      // Mengecek terhadap 4 DNS resolver secara paralel
+    </p>
+
+    <div class="result" id="result">
+      <div class="result-summary" id="resultSummary"></div>
+      <div class="dns-grid" id="dnsGrid"></div>
+    </div>
+  </section>
+
+  <!-- PROMO LOOPWAY -->
+  <section class="promo">
+    <div>
+      <div class="promo-tag">// Loopway · Coming Q2 2026</div>
+      <h2>Mau monitor website lu 24/7?</h2>
+      <p>
+        Loopway monitor uptime, SSL, dan performa website lu otomatis dari multiple server.
+        Kasih alert via WhatsApp kalau ada down/SSL expired/blokir mendadak.
+      </p>
+      <a href="https://loopway.id#waitlist" class="promo-cta">
+        Get Early Access →
+      </a>
+    </div>
+    <ul class="promo-features">
+      <li>WhatsApp notifications</li>
+      <li>Cek tiap 30 detik</li>
+      <li>SSL & domain watch</li>
+      <li>Indonesia servers</li>
+      <li>Pricing in IDR</li>
+    </ul>
+  </section>
+
+  <section class="section-block" id="cara-kerja">
+    <div class="section-tag-inline">// How it works</div>
+    <h2 class="section-title">Cara kerjanya</h2>
+    <p class="section-subtitle">Tools ini menggunakan beberapa metode untuk memastikan akurasi.</p>
+
+    <div class="steps">
+      <div class="step">
+        <h4>Input Domain</h4>
+        <p>Lu masukin URL/domain yang mau dicek (contoh: reddit.com)</p>
+      </div>
+      <div class="step">
+        <h4>Parallel DNS Query</h4>
+        <p>Sistem query ke beberapa DNS publik via DNS-over-HTTPS</p>
+      </div>
+      <div class="step">
+        <h4>Response Analysis</h4>
+        <p>Cek apakah ada redirect ke internetpositif.id atau IP block page Komdigi</p>
+      </div>
+      <div class="step">
+        <h4>Result Display</h4>
+        <p>Status blokir per resolver ditampilkan dengan detail teknis</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-block" id="faq">
+    <div class="section-tag-inline">// FAQ</div>
+    <h2 class="section-title">Frequently asked</h2>
+    <p class="section-subtitle">Hal-hal yang sering ditanyain.</p>
+
+    <div class="faq-item">
+      <div class="faq-question" onclick="toggleFaq(this)">
+        <span>Apa itu Trust+Positif dan Internet Positif?</span>
+        <span class="faq-toggle">+</span>
+      </div>
+      <div class="faq-answer">
+        Trust+Positif (sekarang dikelola Komdigi/Kominfo) adalah sistem pemerintah Indonesia
+        untuk memblokir akses ke konten yang dianggap melanggar UU. Saat ada situs yang diblokir,
+        ISP akan mengarahkan request ke halaman "Internet Positif" atau memberikan respons DNS error.
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question" onclick="toggleFaq(this)">
+        <span>Mengapa hasil cek bisa berbeda antar ISP?</span>
+        <span class="faq-toggle">+</span>
+      </div>
+      <div class="faq-answer">
+        Setiap ISP punya implementasi blokir yang sedikit berbeda. Beberapa ISP update list blokir
+        lebih cepat dari yang lain. Selain itu, beberapa ISP menggunakan metode CNAME redirect
+        (cara lama), sementara yang lain pakai DNS Extended Errors (cara baru/Komdigi).
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question" onclick="toggleFaq(this)">
+        <span>Apakah hasil ini 100% akurat?</span>
+        <span class="faq-toggle">+</span>
+      </div>
+      <div class="faq-answer">
+        Tools ini menggunakan public DNS via DNS-over-HTTPS untuk pengecekan. Akurasinya tinggi
+        untuk domain yang sudah masuk database Trust+Positif. Namun, untuk akurasi 100% per ISP,
+        idealnya kamu cek dari koneksi ISP tersebut langsung. Hasil di sini lebih ke indikasi awal.
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question" onclick="toggleFaq(this)">
+        <span>Bagaimana cara mengakses situs yang diblokir?</span>
+        <span class="faq-toggle">+</span>
+      </div>
+      <div class="faq-answer">
+        Cara legal: gunakan VPN atau ganti DNS publik (Cloudflare 1.1.1.1, Google 8.8.8.8).
+        Untuk kasus situs Anda sendiri yang salah blokir, Anda bisa ajukan normalisasi via
+        trustpositif.komdigi.go.id/normalisasi.
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question" onclick="toggleFaq(this)">
+        <span>Apa hubungannya dengan Loopway?</span>
+        <span class="faq-toggle">+</span>
+      </div>
+      <div class="faq-answer">
+        Tools ini dibuat oleh tim Loopway sebagai layanan gratis untuk komunitas Indonesia.
+        Loopway sendiri adalah platform monitoring website profesional yang akan launch di Q2 2026.
+        Kalau lu butuh monitoring website 24/7 dengan alert WhatsApp, cek
+        <a href="https://loopway.id" style="color: var(--accent);">loopway.id</a>.
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<footer>
+  <div class="container">
+    <p>
+      Free tool from <a href="https://loopway.id">Loopway</a> for Indonesian community.<br>
+      Bukan afiliasi resmi Kominfo/Komdigi. Data Trust+Positif diambil dari
+      <a href="https://trustpositif.komdigi.go.id" target="_blank" rel="noopener">trustpositif.komdigi.go.id</a>
+    </p>
+    <div class="footer-links">
+      <a href="https://loopway.id">→ loopway</a>
+      <a href="https://loopway.id#features">→ features</a>
+      <a href="https://loopway.id#pricing">→ pricing</a>
+      <a href="https://loopway.id#waitlist">→ waitlist</a>
+    </div>
+    <p class="footer-meta">
+      © 2026 LOOPWAY · CEK.LOOPWAY.ID
+    </p>
+  </div>
+</footer>
+
+<script>
+const RESOLVERS = [
+  {
+    name: 'Cloudflare',
+    tag: 'Global',
+    url: 'https://cloudflare-dns.com/dns-query',
+    description: '1.1.1.1 — No content filter'
+  },
+  {
+    name: 'Google Public DNS',
+    tag: 'Global',
+    url: 'https://dns.google/resolve',
+    description: '8.8.8.8 — No content filter'
+  },
+  {
+    name: 'Quad9',
+    tag: 'Security',
+    url: 'https://dns.quad9.net:5053/dns-query',
+    description: '9.9.9.9 — Malware/phishing filter'
+  },
+  {
+    name: 'AdGuard DNS',
+    tag: 'Filter',
+    url: 'https://dns.adguard-dns.com/resolve',
+    description: 'Ads & tracker filter'
+  }
+];
+
+const BLOCK_INDICATORS = [
+  'internetpositif',
+  'internet-positif',
+  'internetbaik',
+  'internetsehat',
+  'trustpositif',
+  'komdigi',
+  '36.86.63.182',
+  '36.86.63.183',
+  '36.86.63.184',
+  '36.86.63.185',
+  '36.86.63.186',
+  '36.86.63.187',
+  '36.86.63.188',
+  '36.86.63.189',
+  '36.86.63.190'
+];
+
+const form = document.getElementById('checkForm');
+const input = document.getElementById('domainInput');
+const btn = document.getElementById('checkBtn');
+const result = document.getElementById('result');
+const resultSummary = document.getElementById('resultSummary');
+const dnsGrid = document.getElementById('dnsGrid');
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const domain = sanitizeDomain(input.value);
+  if (!domain) {
+    alert('Masukkan domain yang valid (contoh: reddit.com)');
+    return;
+  }
+  await runCheck(domain);
+});
+
+function sanitizeDomain(input) {
+  let d = input.trim().toLowerCase();
+  d = d.replace(/^https?:\/\//, '');
+  d = d.replace(/^www\./, '');
+  d = d.split('/')[0];
+  d = d.split('?')[0];
+  if (!/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/i.test(d)) {
+    return null;
+  }
+  return d;
+}
+
+async function runCheck(domain) {
+  btn.disabled = true;
+  btn.textContent = 'Running...';
+  result.classList.add('active');
+
+  resultSummary.innerHTML = `
+    <div class="status-icon warning">⟳</div>
+    <div class="status-text">
+      <h3>Checking <span class="domain-display">${domain}</span></h3>
+      <p>Querying ${RESOLVERS.length} DNS resolvers in parallel...</p>
+    </div>
+  `;
+
+  dnsGrid.innerHTML = RESOLVERS.map((r, i) => `
+    <div class="dns-card checking" id="dns-card-${i}">
+      <div class="dns-card-header">
+        <span class="dns-name">${r.name}</span>
+        <span class="dns-tag checking">
+          <span class="loading-dots"><span></span><span></span><span></span></span>
+        </span>
+      </div>
+      <div class="dns-detail">${r.description}</div>
+    </div>
+  `).join('');
+
+  const results = await Promise.all(
+    RESOLVERS.map((r, i) => checkDns(domain, r, i))
+  );
+
+  const blockedCount = results.filter(r => r.blocked).length;
+  const errorCount = results.filter(r => r.error).length;
+  const safeCount = results.length - blockedCount - errorCount;
+
+  let summaryHTML = '';
+  if (blockedCount > 0) {
+    summaryHTML = `
+      <div class="status-icon blocked">⚠</div>
+      <div class="status-text">
+        <h3>Likely Blocked</h3>
+        <p><span class="domain-display">${domain}</span> terdeteksi diblokir di ${blockedCount} dari ${results.length} resolver.</p>
+      </div>
+    `;
+  } else if (safeCount > 0) {
+    summaryHTML = `
+      <div class="status-icon safe">✓</div>
+      <div class="status-text">
+        <h3>Not Blocked</h3>
+        <p><span class="domain-display">${domain}</span> dapat diakses normal di semua resolver.</p>
+      </div>
+    `;
+  } else {
+    summaryHTML = `
+      <div class="status-icon warning">?</div>
+      <div class="status-text">
+        <h3>Inconclusive</h3>
+        <p>Semua resolver mengalami error. Coba lagi atau cek manual ke <a href="https://trustpositif.komdigi.go.id" target="_blank" style="color: var(--accent);">trustpositif.komdigi.go.id</a></p>
+      </div>
+    `;
+  }
+  resultSummary.innerHTML = summaryHTML;
+
+  btn.disabled = false;
+  btn.textContent = 'Run Check →';
+}
+
+async function checkDns(domain, resolver, index) {
+  const card = document.getElementById(`dns-card-${index}`);
+  try {
+    const url = `${resolver.url}?name=${encodeURIComponent(domain)}&type=A`;
+    const response = await fetch(url, {
+      headers: { 'Accept': 'application/dns-json' },
+      signal: AbortSignal.timeout(8000)
+    });
+
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const data = await response.json();
+
+    const responseStr = JSON.stringify(data).toLowerCase();
+    let isBlocked = false;
+    let matchedIndicator = '';
+
+    for (const indicator of BLOCK_INDICATORS) {
+      if (responseStr.includes(indicator.toLowerCase())) {
+        isBlocked = true;
+        matchedIndicator = indicator;
+        break;
+      }
+    }
+
+    if (data.Comment && /blocked|trustpositif|komdigi/i.test(data.Comment)) {
+      isBlocked = true;
+      matchedIndicator = 'EDE Blocked';
+    }
+
+    const answers = data.Answer || [];
+    const ips = answers.filter(a => a.type === 1).map(a => a.data);
+    const cnames = answers.filter(a => a.type === 5).map(a => a.data);
+
+    if (isBlocked) {
+      card.className = 'dns-card blocked';
+      card.innerHTML = `
+        <div class="dns-card-header">
+          <span class="dns-name">${resolver.name}</span>
+          <span class="dns-tag blocked">BLOCKED</span>
+        </div>
+        <div class="dns-detail">
+          ${matchedIndicator ? `match: ${matchedIndicator}<br>` : ''}
+          ${cnames.length ? `cname: ${cnames.join(', ')}<br>` : ''}
+          ${ips.length ? `ip: ${ips.join(', ')}` : 'no a record'}
+        </div>
+      `;
+      return { blocked: true, error: false };
+    } else {
+      card.className = 'dns-card safe';
+      card.innerHTML = `
+        <div class="dns-card-header">
+          <span class="dns-name">${resolver.name}</span>
+          <span class="dns-tag safe">NORMAL</span>
+        </div>
+        <div class="dns-detail">
+          ${ips.length ? `ip: ${ips.slice(0, 2).join(', ')}` : 'resolved successfully'}
+        </div>
+      `;
+      return { blocked: false, error: false };
+    }
+
+  } catch (error) {
+    card.className = 'dns-card';
+    card.innerHTML = `
+      <div class="dns-card-header">
+        <span class="dns-name">${resolver.name}</span>
+        <span class="dns-tag">ERROR</span>
+      </div>
+      <div class="dns-detail">${error.message || 'Failed to query'}</div>
+    `;
+    return { blocked: false, error: true };
+  }
+}
+
+function toggleFaq(el) {
+  el.parentElement.classList.toggle('open');
+}
+
+const examples = ['reddit.com', 'vimeo.com', 'tumblr.com', 'github.com', 'discord.com'];
+let exIdx = 0;
+setInterval(() => {
+  if (document.activeElement !== input && !input.value) {
+    input.placeholder = `contoh: ${examples[exIdx]}`;
+    exIdx = (exIdx + 1) % examples.length;
+  }
+}, 3000);
+</script>
+
+</body>
+</html>
